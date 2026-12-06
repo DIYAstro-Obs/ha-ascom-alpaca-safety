@@ -40,6 +40,4 @@ together with the server.
 ## Open modernization
 
 - [ ] GitHub releases (none yet; the author publishes them). Needed before any Marketplace distribution.
-- [ ] Check the first runs of `.github/workflows/hassfest.yaml` and `validate.yaml` (hacs/action) on GitHub and
-      fix what they report. `tests/test_manifest.py` covers the manifest rules locally.
 - [ ] Move to `entry.runtime_data`.

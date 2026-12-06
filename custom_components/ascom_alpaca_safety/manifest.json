@@ -4,6 +4,9 @@
   "after_dependencies": [
     "ascom_alpaca_server"
   ],
+  "categories": [
+    "helpers.calculate_value"
+  ],
   "codeowners": [
     "@DIYAstro",
     "@DiMoGro1"
