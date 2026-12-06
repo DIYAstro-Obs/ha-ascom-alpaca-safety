@@ -59,21 +59,21 @@
             },
             "delete_group": {
                 "title": "Delete Group",
-                "description": "Are you sure you want to delete the group '{group_name}' and all its rules?",
+                "description": "Are you sure you want to delete the group \"{group_name}\" and all its rules?",
                 "data": {
                     "confirm": "Yes, delete this group"
                 }
             },
             "delete_rule": {
                 "title": "Delete Rule",
-                "description": "Are you sure you want to delete the rule for entity '{rule_entity}'?",
+                "description": "Are you sure you want to delete the rule for entity \"{rule_entity}\"?",
                 "data": {
                     "confirm": "Yes, delete this rule"
                 }
             },
             "rule_entity": {
                 "title": "Rule: choose the entity",
-                "description": "Group '{group_name}'. Choose the entity this rule watches. The next step lets you watch one of its attributes instead of its state.",
+                "description": "Group \"{group_name}\". Choose the entity this rule watches. The next step lets you watch one of its attributes instead of its state.",
                 "data": {
                     "entity_id": "Entity"
                 },
