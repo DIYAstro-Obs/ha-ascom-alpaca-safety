@@ -31,18 +31,15 @@ This project is not affiliated with or endorsed by the ASCOM Initiative.
 
 **ASCOM Alpaca Server** (optional, but required to expose the Safety Monitor via Alpaca): install the [ASCOM Alpaca Server](https://github.com/DIYAstro-Obs/ha-ascom-alpaca-server) integration, **version 0.20.0 or newer** (older versions do not keep `Connected` per client, and astronomy software cannot connect to the Safety Monitor). When Home Assistant starts, the Server is set up first (`after_dependencies`) and Safety registers with it at once. If it is missing, Safety runs in standalone mode and shows a notification; it registers as soon as the Server is added, and tries again every 30 seconds while the Server is not ready (for example while its port is still in use).
 
-### Via HACS (recommended)
+<!-- ha-marketplace:exclude-start -->
+The integration is installed manually. It is not offered in the Home Assistant Marketplace (the successor of HACS) for now.
 
-1. Make sure [HACS](https://hacs.xyz/) is installed.
-2. Open **HACS**, click the three dots in the top right corner and select **Custom repositories**.
-3. Paste `https://github.com/DIYAstro-Obs/ha-ascom-alpaca-safety`, select **Integration** as the category and click **Add**.
-4. Find **ASCOM Alpaca Safety** in the list and click **Download**.
-5. Restart Home Assistant.
+1. Download this repository (**Code** -> **Download ZIP**) and unpack it.
+2. Copy the `custom_components/ascom_alpaca_safety` folder into the `custom_components` folder of your Home Assistant configuration (next to `configuration.yaml`; create `custom_components` if it does not exist).
+3. Restart Home Assistant.
 
-### Manual installation
-
-1. Copy the `custom_components/ascom_alpaca_safety` folder to the `custom_components` directory of your Home Assistant.
-2. Restart Home Assistant.
+To update, replace the folder with the new version and restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
 
 Then go to **Settings -> Devices & Services -> Add Integration** and search for **ASCOM Alpaca Safety**.
 
@@ -123,6 +120,7 @@ actions:
 - `IsSafe` answers whether or not the client has connected (ASCOM would answer `NotConnected` before). This is meant: saving the options reloads Safety, and clients that are connected must not be cut off from the monitor by an error.
 - Safety implements the interface version 1 of the SafetyMonitor. The members of ASCOM Platform 7 (`Connect`, `Disconnect`, `Connecting`, `DeviceState`) are not implemented: clients use them only for devices that report interface version 3, and every client still supports the classic `Connected`.
 
+<!-- ha-marketplace:exclude-start -->
 ## Development
 
 Run the unit tests with `python -m pytest`. Only `pytest` is required; Home Assistant is stubbed (see `tests/ha_stubs.py`).
@@ -140,3 +138,4 @@ Run the unit tests with `python -m pytest`. Only `pytest` is required; Home Assi
 `HA_URL` and `HA_TOKEN` may stay in the file, but `deploy.ps1` does not use them.
 
 Run `.\deploy.ps1 -DryRun` first: it prints the target (`user@host:port`), the auth mode and the planned steps without connecting.
+<!-- ha-marketplace:exclude-end -->
