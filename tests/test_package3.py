@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from helpers import grp, push, rule
+from helpers import grp, loaded_entry, push, rule
 
 const = importlib.import_module("ascom_alpaca_safety.const")
 rules = importlib.import_module("ascom_alpaca_safety.rules")
@@ -347,8 +347,7 @@ def test_the_diagnostics_show_every_group_and_rule_and_can_be_serialised(make):
 def test_the_diagnostics_download_has_the_options_and_the_state(make):
     groups = [grp("Rain", [rule("binary_sensor.rain", "==", "on")], settle=0)]
     hass, coordinator, _ = make(groups, {"binary_sensor.rain": "off"})
-    hass.data = {const.DOMAIN: {"E": {const.DATA_COORDINATOR: coordinator}}}
-    entry = types.SimpleNamespace(entry_id="E", options={"groups": groups})
+    entry = loaded_entry(coordinator, options={"groups": groups})
 
     result = asyncio.run(diagnostics.async_get_config_entry_diagnostics(hass, entry))
     assert result["options"] == {"groups": groups}

@@ -13,7 +13,8 @@
   `after_dependencies: ["ascom_alpaca_server"]`). Without the server it runs standalone (HA entities only).
 - **Platforms:** binary_sensor, sensor, switch, button, number (`PLATFORMS` in `const.py`).
 - **Key files:** `rules.py` (rule and group evaluation), `coordinator.py` (state, timers, watchdog, events),
-  `diagnostics.py` (why safe or unsafe).
+  `diagnostics.py` (why safe or unsafe), `entity.py` (base class: one device, pushed state, no polling),
+  `data.py` (`entry.runtime_data`: coordinator and the registration with the Server).
 - **Minimum HA:** 2026.2.0 (`hacs.json`) · **Python:** 3.14
 - **Safety-critical:** a wrong "safe" can damage equipment. When in doubt, the code must report **unsafe**. Every
   change to rule evaluation, timers or the watchdog needs tests for the unsafe path.
@@ -34,10 +35,10 @@ together with the server.
 
 ## Deviations from the guidelines
 
-- Runtime data is in `hass.data[DOMAIN][entry.entry_id]`, not in `entry.runtime_data`.
 - `SAFETY_DRIVER_VERSION` in `const.py` repeats the version: bump it with `manifest.json`.
 
 ## Open modernization
 
 - [ ] GitHub releases (none yet; the author publishes them). Needed before any Marketplace distribution.
-- [ ] Move to `entry.runtime_data`.
+- [ ] Entity names via `translation_key` instead of `_attr_name` (the entity IDs stay; the group sensor needs
+      `translation_placeholders`).

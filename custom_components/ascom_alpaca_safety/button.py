@@ -5,58 +5,49 @@ from __future__ import annotations
 import logging
 
 from homeassistant.components.button import ButtonEntity
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo, EntityCategory
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import (
-    DATA_COORDINATOR,
-    DOMAIN,
-    INTEGRATION_NAME,
-    UNIQUE_ID_FORCE_SAFE,
-)
+from .const import DOMAIN, UNIQUE_ID_FORCE_SAFE
 from .coordinator import SafetyCoordinator
+from .data import SafetyConfigEntry
+from .entity import SafetyEntity
 
 _LOGGER = logging.getLogger(__name__)
+
+# The entities only read the coordinator: no limit on parallel updates
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    entry: SafetyConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up button entities."""
-    coordinator: SafetyCoordinator = hass.data[DOMAIN][entry.entry_id][
-        DATA_COORDINATOR
-    ]
-    async_add_entities([ForceSafeButton(coordinator, entry)], True)
+    async_add_entities([ForceSafeButton(entry.runtime_data.coordinator, entry)])
 
 
-class ForceSafeButton(ButtonEntity):
+class ForceSafeButton(SafetyEntity, ButtonEntity):
     """Button to trigger a one-time Force Safe bypass of settle timers."""
 
-    _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(
-        self, coordinator: SafetyCoordinator, entry: ConfigEntry
+        self, coordinator: SafetyCoordinator, entry: SafetyConfigEntry
     ) -> None:
         """Initialize the force safe button."""
-        self._coordinator = coordinator
-        self._entry = entry
-        self._attr_unique_id = f"{entry.entry_id}_{UNIQUE_ID_FORCE_SAFE}"
+        super().__init__(coordinator, entry, UNIQUE_ID_FORCE_SAFE)
         self._attr_name = "Skip Settle Time"
         self._attr_icon = "mdi:shield-check"
 
-    @property
-    def device_info(self) -> DeviceInfo:
-        return DeviceInfo(
-            identifiers={(DOMAIN, self._entry.entry_id)},
-            name=INTEGRATION_NAME,
-        )
-
     async def async_press(self) -> None:
-        """Handle button press - trigger force safe."""
+        """Handle button press - trigger force safe; refused while Force Unsafe is on."""
+        if self._coordinator.force_unsafe:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="skip_settle_blocked"
+            )
         _LOGGER.warning("Force Safe triggered by user!")
         self._coordinator.trigger_force_safe()

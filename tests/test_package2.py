@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from ha_stubs import FakeHass, FakeIssues
-from helpers import grp, rule
+from helpers import grp, loaded_entry, rule
 
 const = importlib.import_module("ascom_alpaca_safety.const")
 rules = importlib.import_module("ascom_alpaca_safety.rules")
@@ -52,20 +52,14 @@ def test_the_group_sensor_exposes_settle_ends_at_instead_of_remaining_seconds(ma
 
 
 # ---- B7: registration with the Alpaca server -----------------------------------------------------------
-def server_hass(register, with_entry=True):
+def server_hass(register):
     hass = FakeHass()
-    hass.data = {
-        const.DOMAIN: {"E": {}} if with_entry else {},
-        const.ALPACA_SERVER_API_KEY: {"async_register_device": register},
-    }
+    hass.data = {const.ALPACA_SERVER_API_KEY: {"async_register_device": register}}
     return hass
 
 
-ENTRY = types.SimpleNamespace(entry_id="E")
-
-
-def try_register(hass):
-    return asyncio.run(integration._try_register_with_server(hass, types.SimpleNamespace(), ENTRY))
+def try_register(hass, entry):
+    return asyncio.run(integration._try_register_with_server(hass, types.SimpleNamespace(), entry))
 
 
 def test_registration_is_stored_and_does_not_happen_twice():
@@ -76,37 +70,44 @@ def test_registration_is_stored_and_does_not_happen_twice():
         return lambda: log.append("unregistered")
 
     hass = server_hass(register)
-    assert try_register(hass) is True
-    assert try_register(hass) is True
+    entry = loaded_entry()
+    assert try_register(hass, entry) is True
+    assert try_register(hass, entry) is True
     assert log == ["registered"]
-    assert const.DATA_SERVER_UNREGISTER in hass.data[const.DOMAIN]["E"]
+    assert entry.runtime_data.server_unregister is not None
 
 
 def test_an_entry_that_is_unloaded_while_registering_leaves_no_device_behind():
     log = []
 
+    entry = loaded_entry()
+
     async def register(device_type, device_name, handler):
-        hass.data[const.DOMAIN].pop("E")  # the entry is unloaded while the registration runs
+        entry.runtime_data.unloaded = True  # the entry is unloaded while the registration runs
         log.append("registered")
         return lambda: log.append("unregistered")
 
     hass = server_hass(register)
-    assert try_register(hass) is False
+    assert try_register(hass, entry) is False
     assert log == ["registered", "unregistered"]
+    assert entry.runtime_data.server_unregister is None
 
 
 def test_no_registration_for_an_entry_that_is_gone():
     async def register(device_type, device_name, handler):
         raise AssertionError("must not be called")
 
-    assert try_register(server_hass(register, with_entry=False)) is False
+    assert try_register(server_hass(register), types.SimpleNamespace(entry_id="E")) is False
+    unloaded = loaded_entry()
+    unloaded.runtime_data.unloaded = True
+    assert try_register(server_hass(register), unloaded) is False
 
 
 def listen_for_server(hass, monkeypatch):
     notifications = []
     monkeypatch.setattr(integration, "async_create", lambda *args, **kwargs: notifications.append(kwargs))
     monkeypatch.setattr(integration, "async_track_time_interval", lambda hass, cb, interval: (lambda: None))
-    integration._listen_for_server(hass, types.SimpleNamespace(), ENTRY)
+    integration._listen_for_server(hass, types.SimpleNamespace(), loaded_entry())
     return notifications
 
 
@@ -246,7 +247,7 @@ def test_removing_the_integration_removes_the_issues(make):
     hass, _, _ = make([grp("Weather", [rule("sensor.gone", ">", 5)])], {})
     assert FakeIssues.issues
 
-    asyncio.run(integration.async_remove_entry(hass, ENTRY))
+    asyncio.run(integration.async_remove_entry(hass, types.SimpleNamespace(entry_id="E")))
     assert not FakeIssues.issues
 
 
@@ -268,9 +269,9 @@ def test_without_a_group_the_safety_monitor_is_registered_and_reports_unsafe(mak
         return lambda: None
 
     hass, coordinator, _ = make([], {})
-    hass.data = {const.DOMAIN: {"E": {}}, const.ALPACA_SERVER_API_KEY: {"async_register_device": register}}
+    hass.data = {const.ALPACA_SERVER_API_KEY: {"async_register_device": register}}
 
-    assert asyncio.run(integration._try_register_with_server(hass, coordinator, ENTRY)) is True
+    assert asyncio.run(integration._try_register_with_server(hass, coordinator, loaded_entry(coordinator))) is True
     assert [(kind, name) for kind, name, _ in registered] == [("SafetyMonitor", "ASCOM Alpaca Safety")]
     assert asyncio.run(registered[0][2]("issafe", {})) == {"Value": False}
     assert "No safety groups configured" in coordinator.description

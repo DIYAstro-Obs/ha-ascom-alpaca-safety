@@ -92,6 +92,75 @@ class FakeStates:
         return self._states.get(entity_id)
 
 
+class DeviceInfo:
+    """Like the dataclass of Home Assistant 2026.11: keywords only, known fields only, no access like a dict."""
+
+    FIELDS = frozenset({
+        "configuration_url", "connections", "entry_type", "hw_version", "identifiers", "manufacturer", "model",
+        "model_id", "name", "serial_number", "suggested_area", "sw_version", "translation_key",
+        "translation_placeholders", "via_device",
+    })
+
+    def __init__(self, **fields):
+        unknown = set(fields) - self.FIELDS
+        if unknown:
+            raise TypeError(f"DeviceInfo got unknown fields {sorted(unknown)}")
+        self.__dict__.update(fields)
+
+    def __eq__(self, other):
+        return isinstance(other, DeviceInfo) and vars(self) == vars(other)
+
+
+class Entity:
+    """The parts of homeassistant.helpers.entity.Entity the integration uses."""
+
+    _attr_should_poll = True
+    hass = None
+    entity_id = None
+
+    @property
+    def should_poll(self):
+        return self._attr_should_poll
+
+    @property
+    def device_info(self):
+        return getattr(self, "_attr_device_info", None)
+
+    def async_on_remove(self, func):
+        self.__dict__.setdefault("_on_remove", []).append(func)
+
+    async def async_added_to_hass(self):
+        pass
+
+    async def async_will_remove_from_hass(self):
+        pass
+
+    async def async_remove(self):
+        """Like the removal by Home Assistant: the hook, then the callbacks of async_on_remove."""
+        await self.async_will_remove_from_hass()
+        for func in self.__dict__.pop("_on_remove", []):
+            func()
+
+    def async_write_ha_state(self):
+        self.__dict__["state_writes"] = self.__dict__.get("state_writes", 0) + 1
+
+    def async_entity_id_changed(self, old_entity_id):
+        """Home Assistant 2026.11 and later."""
+        self.__dict__["renamed_from"] = old_entity_id
+
+
+class HomeAssistantError(Exception):
+    def __init__(self, *args, translation_domain=None, translation_key=None, translation_placeholders=None):
+        super().__init__(*args)
+        self.translation_domain = translation_domain
+        self.translation_key = translation_key
+        self.translation_placeholders = translation_placeholders
+
+
+class ServiceValidationError(HomeAssistantError):
+    pass
+
+
 class FakeHass:
     def __init__(self):
         self.states = FakeStates()
@@ -115,7 +184,17 @@ def install() -> None:
         return
 
     ha = _mod("homeassistant")
-    _mod("homeassistant.const", EVENT_HOMEASSISTANT_STARTED="homeassistant_started")
+    _mod(
+        "homeassistant.const",
+        EVENT_HOMEASSISTANT_STARTED="homeassistant_started",
+        EntityCategory=types.SimpleNamespace(CONFIG="config"),
+        UnitOfTime=types.SimpleNamespace(HOURS="h"),
+    )
+    _mod(
+        "homeassistant.exceptions",
+        HomeAssistantError=HomeAssistantError,
+        ServiceValidationError=ServiceValidationError,
+    )
     _mod(
         "homeassistant.core",
         CALLBACK_TYPE=object,
@@ -139,13 +218,10 @@ def install() -> None:
         async_get=lambda hass: types.SimpleNamespace(issues=FakeIssues.issues),
         IssueSeverity=types.SimpleNamespace(WARNING="warning"),
     )
-    helpers.entity = _mod(
-        "homeassistant.helpers.entity",
-        DeviceInfo=dict,
-        EntityCategory=types.SimpleNamespace(CONFIG="config"),
-    )
+    helpers.entity = _mod("homeassistant.helpers.entity", Entity=Entity)
+    helpers.device_registry = _mod("homeassistant.helpers.device_registry", DeviceInfo=DeviceInfo)
     helpers.entity_platform = _mod(
-        "homeassistant.helpers.entity_platform", AddEntitiesCallback=object
+        "homeassistant.helpers.entity_platform", AddConfigEntryEntitiesCallback=object
     )
     helpers.entity_registry = _mod(
         "homeassistant.helpers.entity_registry",
@@ -171,19 +247,19 @@ def install() -> None:
         async_dismiss=lambda *args, **kwargs: None,
     )
 
-    class BinarySensorEntity:
+    class BinarySensorEntity(Entity):
         pass
 
-    class SensorEntity:
+    class SensorEntity(Entity):
         pass
 
-    class SwitchEntity:
+    class SwitchEntity(Entity):
         pass
 
-    class NumberEntity:
+    class NumberEntity(Entity):
         pass
 
-    class ButtonEntity:
+    class ButtonEntity(Entity):
         pass
 
     components.sensor = _mod("homeassistant.components.sensor", SensorEntity=SensorEntity)

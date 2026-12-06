@@ -1,6 +1,19 @@
 """Shared helpers of the safety tests."""
 
+import importlib
+import types
+
 from ha_stubs import Event
+
+
+def loaded_entry(coordinator=None, entry_id="E", **attrs):
+    """A config entry as after async_setup_entry: its runtime data holds the coordinator."""
+    data = importlib.import_module("ascom_alpaca_safety.data")
+    return types.SimpleNamespace(
+        entry_id=entry_id,
+        runtime_data=data.SafetyRuntimeData(coordinator=coordinator or types.SimpleNamespace()),
+        **attrs,
+    )
 
 
 class Timers:

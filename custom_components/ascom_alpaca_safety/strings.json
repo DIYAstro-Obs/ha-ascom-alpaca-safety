@@ -122,5 +122,13 @@
             "title": "Safety rule: entity not found",
             "description": "The rule in group(s) {groups} monitors {entity_id}, but this entity does not exist or is disabled. The rule reports UNSAFE until you fix or delete it (Settings, Devices & services, ASCOM Alpaca Safety, Configure)."
         }
+    },
+    "exceptions": {
+        "manual_safe_blocked": {
+            "message": "Manual Safe cannot be switched on while Force Unsafe (Maintenance) is on. Switch Force Unsafe off first."
+        },
+        "skip_settle_blocked": {
+            "message": "Skip Settle Time has no effect while Force Unsafe (Maintenance) is on. Switch Force Unsafe off first."
+        }
     }
 }

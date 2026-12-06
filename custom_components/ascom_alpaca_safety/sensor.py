@@ -5,20 +5,18 @@ from __future__ import annotations
 import logging
 
 from homeassistant.components.sensor import SensorEntity
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.entity import DeviceInfo
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import (
-    DATA_COORDINATOR,
-    DOMAIN,
-    INTEGRATION_NAME,
-    UNIQUE_ID_REASON,
-)
+from .const import UNIQUE_ID_REASON
 from .coordinator import SafetyCoordinator
+from .data import SafetyConfigEntry
+from .entity import SafetyEntity
 
 _LOGGER = logging.getLogger(__name__)
+
+# The entities only read the coordinator: no limit on parallel updates
+PARALLEL_UPDATES = 0
 
 # Home Assistant does not accept a state longer than this
 MAX_STATE_LENGTH = 255
@@ -33,38 +31,23 @@ def state_text(text: str) -> str:
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    entry: SafetyConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up sensor entities."""
-    coordinator: SafetyCoordinator = hass.data[DOMAIN][entry.entry_id][
-        DATA_COORDINATOR
-    ]
-    async_add_entities([SafetyReasonSensor(coordinator, entry)], True)
+    async_add_entities([SafetyReasonSensor(entry.runtime_data.coordinator, entry)])
 
 
-class SafetyReasonSensor(SensorEntity):
+class SafetyReasonSensor(SafetyEntity, SensorEntity):
     """Why the monitor is safe or unsafe, as text (for dashboards and notifications)."""
 
-    _attr_has_entity_name = True
-
     def __init__(
-        self, coordinator: SafetyCoordinator, entry: ConfigEntry
+        self, coordinator: SafetyCoordinator, entry: SafetyConfigEntry
     ) -> None:
         """Initialize the reason sensor."""
-        self._coordinator = coordinator
-        self._entry = entry
-        self._attr_unique_id = f"{entry.entry_id}_{UNIQUE_ID_REASON}"
+        super().__init__(coordinator, entry, UNIQUE_ID_REASON)
         self._attr_name = "Reason"
         self._attr_icon = "mdi:shield-search"
-        self._remove_listener = None
-
-    @property
-    def device_info(self) -> DeviceInfo:
-        return DeviceInfo(
-            identifiers={(DOMAIN, self._entry.entry_id)},
-            name=INTEGRATION_NAME,
-        )
 
     @property
     def native_value(self) -> str:
@@ -78,16 +61,3 @@ class SafetyReasonSensor(SensorEntity):
             "description": self._coordinator.description,
             "unsafe_groups": self._coordinator.unsafe_group_names,
         }
-
-    async def async_added_to_hass(self) -> None:
-        self._remove_listener = self._coordinator.async_add_listener(
-            self._handle_update
-        )
-
-    async def async_will_remove_from_hass(self) -> None:
-        if self._remove_listener:
-            self._remove_listener()
-
-    @callback
-    def _handle_update(self) -> None:
-        self.async_write_ha_state()

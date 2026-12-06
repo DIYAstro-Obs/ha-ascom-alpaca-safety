@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from ha_stubs import FakeHass, is_callback
-from helpers import grp, push, rule
+from helpers import grp, loaded_entry, push, rule
 
 const = importlib.import_module("ascom_alpaca_safety.const")
 rules = importlib.import_module("ascom_alpaca_safety.rules")
@@ -164,10 +164,7 @@ def test_a_callback_after_the_stop_does_not_make_it_safe_again(make):
 
 
 # ---- S6: Safety registers with a Server that comes up after a retry of its setup ---------------------------
-ENTRY = types.SimpleNamespace(entry_id="E")
-
-
-def listen(monkeypatch, hass):
+def listen(monkeypatch, hass, entry):
     intervals = []
     tasks = []
     monkeypatch.setattr(integration, "async_create", lambda *args, **kwargs: None)
@@ -177,7 +174,7 @@ def listen(monkeypatch, hass):
         lambda hass, cb, interval: intervals.append((cb, interval)) or (lambda: intervals.clear()),
     )
     hass.async_create_task = lambda coro: tasks.append(coro)
-    integration._listen_for_server(hass, types.SimpleNamespace(), ENTRY)
+    integration._listen_for_server(hass, types.SimpleNamespace(), entry)
     return intervals, tasks
 
 
@@ -195,8 +192,8 @@ def test_the_server_that_publishes_its_api_after_a_retry_is_found(monkeypatch):
 
     hass = FakeHass()
     hass.is_running = False
-    hass.data = {const.DOMAIN: {"E": {}}}
-    intervals, tasks = listen(monkeypatch, hass)
+    entry = loaded_entry()
+    intervals, tasks = listen(monkeypatch, hass, entry)
 
     # "component_loaded" of the Server: its setup failed (port busy), no API yet
     [component_cb] = [cb for event, cb in hass.listeners if event == "component_loaded"]
@@ -213,7 +210,7 @@ def test_the_server_that_publishes_its_api_after_a_retry_is_found(monkeypatch):
     retry_cb(None)
     run(tasks)
     assert log == ["registered"]
-    assert const.DATA_SERVER_UNREGISTER in hass.data[const.DOMAIN]["E"]
+    assert entry.runtime_data.server_unregister is not None
     assert intervals == [], "after the registration the retry stops"
 
 
@@ -227,38 +224,41 @@ def test_a_failed_registration_is_tried_again(monkeypatch):
         return lambda: None
 
     hass = FakeHass()
-    hass.data = {const.DOMAIN: {"E": {}}, const.ALPACA_SERVER_API_KEY: {"async_register_device": register}}
-    intervals, tasks = listen(monkeypatch, hass)
+    hass.data = {const.ALPACA_SERVER_API_KEY: {"async_register_device": register}}
+    entry = loaded_entry()
+    intervals, tasks = listen(monkeypatch, hass, entry)
     [(retry_cb, _)] = intervals
 
     retry_cb(None)
     run(tasks)
-    assert const.DATA_SERVER_UNREGISTER not in hass.data[const.DOMAIN]["E"]
+    assert entry.runtime_data.server_unregister is None
     retry_cb(None)
     run(tasks)
     assert len(attempts) == 2
-    assert const.DATA_SERVER_UNREGISTER in hass.data[const.DOMAIN]["E"]
+    assert entry.runtime_data.server_unregister is not None
 
 
 def test_two_attempts_at_the_same_time_register_once(monkeypatch):
     log = []
     hass = FakeHass()
+    entry = loaded_entry()
 
     async def register(device_type, device_name, handler):
         # a second attempt starts while this one waits for the Server
-        assert await integration._try_register_with_server(hass, types.SimpleNamespace(), ENTRY) is False
+        assert await integration._try_register_with_server(hass, types.SimpleNamespace(), entry) is False
         log.append("registered")
         return lambda: None
 
-    hass.data = {const.DOMAIN: {"E": {}}, const.ALPACA_SERVER_API_KEY: {"async_register_device": register}}
-    assert asyncio.run(integration._try_register_with_server(hass, types.SimpleNamespace(), ENTRY)) is True
+    hass.data = {const.ALPACA_SERVER_API_KEY: {"async_register_device": register}}
+    assert asyncio.run(integration._try_register_with_server(hass, types.SimpleNamespace(), entry)) is True
     assert log == ["registered"]
 
 
 def test_unload_stops_the_retry(monkeypatch):
     hass = FakeHass()
-    hass.data = {const.DOMAIN: {"E": {}}}
-    intervals, _ = listen(monkeypatch, hass)
+    entry = loaded_entry()
+    intervals, _ = listen(monkeypatch, hass, entry)
     assert intervals
-    integration._cancel_server_listeners(hass, ENTRY)
+    integration._cancel_server_listeners(hass, entry)
     assert intervals == []
+    assert entry.runtime_data.server_listeners == {}

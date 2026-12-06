@@ -92,7 +92,7 @@ A failed sensor keeps its group, and with it the monitor, on UNSAFE for good: th
 - **Manual Safe Duration** (hours, default 12, 0 to 168) is how long the override lasts from the moment you switch it on (the entity is called just *Manual Safe Duration*: what 0 means is described here, because a long name would make a long entity id). A running override keeps its end when you change the number. **0 means until you switch it off**: you can forget that.
 - When the time is over (or you switch it off) the real state counts again, which can be UNSAFE at once.
 - The override stays on over restarts and reloads (saving the options) and keeps its end time; an end that passed while Home Assistant was off is dropped.
-- **Force Unsafe always wins**: switching it on ends Manual Safe, and Manual Safe cannot be switched on while Force Unsafe is on.
+- **Force Unsafe always wins**: switching it on ends Manual Safe, and Manual Safe cannot be switched on while Force Unsafe is on. Switching Manual Safe on or pressing **Skip Settle Time** while Force Unsafe is on shows an error that says so.
 - Do not mix it up with **Skip Settle Time**: that button only skips the waiting of groups whose rules are really safe and never overrides an unsafe rule.
 
 ## Automations

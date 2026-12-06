@@ -69,10 +69,6 @@ OPERATOR_LABELS = {
     OPERATOR_NOT_IN: "Is none of (a, b, c)",
 }
 
-# --- Coordinator Data Keys ---
-DATA_COORDINATOR = "coordinator"
-DATA_SERVER_UNREGISTER = "server_unregister"
-
 # --- Entity Unique ID Prefixes ---
 UNIQUE_ID_MASTER = "master_safe"
 UNIQUE_ID_GROUP_PREFIX = "group_"
