@@ -6,6 +6,7 @@ the options flow (input) alike.
 
 from __future__ import annotations
 
+import math
 import operator as op
 from typing import Any, Callable, Mapping
 
@@ -134,6 +135,10 @@ def rule_triggered(operator: str, threshold: Any, state_value: str) -> bool | No
     except (ValueError, TypeError):
         pass
     else:
+        # "nan" and "inf" parse as numbers, but every comparison with nan is False: the rule would never
+        # trigger and report safe on a broken sensor. A value that is not a finite number cannot be compared.
+        if not (math.isfinite(value) and math.isfinite(limit)):
+            return None
         func = OPERATOR_MAP.get(operator)
         if func is not None:
             return func(value, limit)
@@ -168,10 +173,11 @@ def threshold_error(
         if on_off:
             return "operator_not_for_on_off"
         try:
-            float(text)
+            limit = float(text)
         except ValueError:
             return "threshold_not_numeric"
-        return None
+        # "nan" and "inf" parse as numbers, but a rule with them can never trigger
+        return None if math.isfinite(limit) else "threshold_not_numeric"
 
     if on_off and text.casefold() not in ("on", "off"):
         return "threshold_not_on_off"

@@ -105,6 +105,7 @@ def test_no_registration_for_an_entry_that_is_gone():
 def listen_for_server(hass, monkeypatch):
     notifications = []
     monkeypatch.setattr(integration, "async_create", lambda *args, **kwargs: notifications.append(kwargs))
+    monkeypatch.setattr(integration, "async_track_time_interval", lambda hass, cb, interval: (lambda: None))
     integration._listen_for_server(hass, types.SimpleNamespace(), ENTRY)
     return notifications
 

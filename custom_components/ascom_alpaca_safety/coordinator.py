@@ -227,6 +227,8 @@ class SafetyCoordinator:
         self.entry = entry
 
         self._is_safe = False
+        # Set by async_stop: a stopped monitor watches nothing and must never answer safe again
+        self._stopped = False
         self._description = "Initializing..."
         self._summary = "UNSAFE: Initializing"
         self._force_safe = False
@@ -252,7 +254,7 @@ class SafetyCoordinator:
     @property
     def is_safe(self) -> bool:
         """Return True if system is safe."""
-        return self._is_safe
+        return self._is_safe and not self._stopped
 
     @property
     def description(self) -> str:
@@ -339,6 +341,11 @@ class SafetyCoordinator:
 
     async def async_stop(self) -> None:
         """Stop and clean up all listeners and timers."""
+        # First: an Alpaca client that still reaches this instance (an unregister that failed) gets unsafe
+        self._stopped = True
+        self._is_safe = False
+        self._description = "UNSAFE: Safety monitor stopped"
+        self._summary = "UNSAFE: Stopped"
         for cancel in self._listeners:
             cancel()
         self._listeners.clear()
@@ -622,6 +629,10 @@ class SafetyCoordinator:
     @staticmethod
     def _rules_unsafe(group: GroupState) -> bool:
         """Return True if the group's rules are unsafe according to its logic."""
+        # Stale data is no value, like an unavailable entity: it makes an AND group unsafe as well
+        # (two redundant sensors, one of them stuck on "dry", must not report safe)
+        if any(r.watchdog_expired for r in group.rules):
+            return True
         if group.logic == LOGIC_OR:
             return any(r.is_unsafe for r in group.rules)
         return all(r.is_unsafe for r in group.rules)  # AND
@@ -788,6 +799,12 @@ class SafetyCoordinator:
         age = (dt_util.utcnow() - last_activity).total_seconds()
         is_expired = age > rule.watchdog_timeout
 
+        if is_expired:
+            # Every time, not only when it expires: an evaluation of the last (stale) value, as the one after
+            # the start of HA, must not make the rule safe again while no new report has come
+            rule.is_triggered = True
+            rule.is_unsafe = True
+
         if is_expired != rule.watchdog_expired:
             rule.watchdog_expired = is_expired
             if is_expired:
@@ -795,9 +812,6 @@ class SafetyCoordinator:
                     "Watchdog expired for %s (no update for %.1fs, timeout %.1fs)",
                     rule.entity_id, age, rule.watchdog_timeout
                 )
-                # When watchdog expires, we immediately force the rule to triggered/unsafe
-                rule.is_triggered = True
-                rule.is_unsafe = True
             else:
                 _LOGGER.info("Watchdog recovered for %s", rule.entity_id)
                 # We don't automatically set is_triggered=False here, 
@@ -810,6 +824,8 @@ class SafetyCoordinator:
     @callback
     def _recalculate(self) -> None:
         """Recalculate the master safety state and tell listeners and automations."""
+        if self._stopped:
+            return  # a callback that was already queued when the monitor stopped
         self._is_safe, self._description, self._summary = self._master_state()
 
         # An event for automations, whenever the monitor reports something else than the last time
