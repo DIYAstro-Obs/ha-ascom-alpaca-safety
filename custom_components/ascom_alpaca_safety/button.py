@@ -34,14 +34,13 @@ class ForceSafeButton(SafetyEntity, ButtonEntity):
     """Button to trigger a one-time Force Safe bypass of settle timers."""
 
     _attr_entity_category = EntityCategory.CONFIG
+    _attr_translation_key = "skip_settle_time"
 
     def __init__(
         self, coordinator: SafetyCoordinator, entry: SafetyConfigEntry
     ) -> None:
         """Initialize the force safe button."""
         super().__init__(coordinator, entry, UNIQUE_ID_FORCE_SAFE)
-        self._attr_name = "Skip Settle Time"
-        self._attr_icon = "mdi:shield-check"
 
     async def async_press(self) -> None:
         """Handle button press - trigger force safe; refused while Force Unsafe is on."""

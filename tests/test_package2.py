@@ -256,7 +256,7 @@ def test_the_master_sensor_is_called_safety_not_safe(make):
     """The name decides the entity id: "Observatory Safe" with the state "Unsafe" was misleading."""
     _, coordinator, _ = make([grp("g", [rule("sensor.x", ">", 5)])], {"sensor.x": "1"})
     sensor = binary_sensor.SafetyMasterSensor(coordinator, types.SimpleNamespace(entry_id="E"))
-    assert sensor._attr_name == "Observatory Safety"
+    assert sensor.name == "Observatory Safety"
 
 
 # ---- the SafetyMonitor does not disappear without a group ------------------------------------------------------

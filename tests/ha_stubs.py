@@ -7,6 +7,7 @@ only ``pytest`` is needed. Importing this module installs the stubs and puts
 
 from __future__ import annotations
 
+import json
 import sys
 import types
 from datetime import datetime, timezone
@@ -125,6 +126,19 @@ class Entity:
     @property
     def device_info(self):
         return getattr(self, "_attr_device_info", None)
+
+    @property
+    def name(self):
+        """Like Home Assistant: _attr_name if set, otherwise the translated name of the translation key."""
+        if hasattr(self, "_attr_name"):
+            return self._attr_name
+        key = getattr(self, "_attr_translation_key", None)
+        if key is None:
+            return None
+        domain = type(self).__module__.split(".")[0]
+        strings = json.loads((CUSTOM_COMPONENTS / domain / "strings.json").read_text(encoding="utf-8"))
+        template = strings["entity"][self._platform][key]["name"]
+        return template.format(**(getattr(self, "_attr_translation_placeholders", None) or {}))
 
     def async_on_remove(self, func):
         self.__dict__.setdefault("_on_remove", []).append(func)
@@ -248,19 +262,19 @@ def install() -> None:
     )
 
     class BinarySensorEntity(Entity):
-        pass
+        _platform = "binary_sensor"
 
     class SensorEntity(Entity):
-        pass
+        _platform = "sensor"
 
     class SwitchEntity(Entity):
-        pass
+        _platform = "switch"
 
     class NumberEntity(Entity):
-        pass
+        _platform = "number"
 
     class ButtonEntity(Entity):
-        pass
+        _platform = "button"
 
     components.sensor = _mod("homeassistant.components.sensor", SensorEntity=SensorEntity)
     components.switch = _mod("homeassistant.components.switch", SwitchEntity=SwitchEntity)

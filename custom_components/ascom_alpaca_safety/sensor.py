@@ -41,13 +41,13 @@ async def async_setup_entry(
 class SafetyReasonSensor(SafetyEntity, SensorEntity):
     """Why the monitor is safe or unsafe, as text (for dashboards and notifications)."""
 
+    _attr_translation_key = "reason"
+
     def __init__(
         self, coordinator: SafetyCoordinator, entry: SafetyConfigEntry
     ) -> None:
         """Initialize the reason sensor."""
         super().__init__(coordinator, entry, UNIQUE_ID_REASON)
-        self._attr_name = "Reason"
-        self._attr_icon = "mdi:shield-search"
 
     @property
     def native_value(self) -> str:

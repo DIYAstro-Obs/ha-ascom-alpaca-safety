@@ -40,5 +40,3 @@ together with the server.
 ## Open modernization
 
 - [ ] GitHub releases (none yet; the author publishes them). Needed before any Marketplace distribution.
-- [ ] Entity names via `translation_key` instead of `_attr_name` (the entity IDs stay; the group sensor needs
-      `translation_placeholders`).

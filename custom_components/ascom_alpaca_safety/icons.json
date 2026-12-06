@@ -1,0 +1,27 @@
+{
+  "entity": {
+    "button": {
+      "skip_settle_time": {
+        "default": "mdi:shield-check"
+      }
+    },
+    "number": {
+      "manual_safe_duration": {
+        "default": "mdi:timer-outline"
+      }
+    },
+    "sensor": {
+      "reason": {
+        "default": "mdi:shield-search"
+      }
+    },
+    "switch": {
+      "force_unsafe": {
+        "default": "mdi:shield-lock"
+      },
+      "manual_safe": {
+        "default": "mdi:shield-alert-outline"
+      }
+    }
+  }
+}

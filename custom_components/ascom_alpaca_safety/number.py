@@ -38,14 +38,13 @@ class ManualSafeDurationNumber(SafetyEntity, NumberEntity):
     _attr_native_max_value = MAX_MANUAL_SAFE_HOURS
     _attr_native_step = 1
     _attr_native_unit_of_measurement = UnitOfTime.HOURS
+    _attr_translation_key = "manual_safe_duration"
 
     def __init__(
         self, coordinator: SafetyCoordinator, entry: SafetyConfigEntry
     ) -> None:
         """Initialize the duration number."""
         super().__init__(coordinator, entry, UNIQUE_ID_MANUAL_SAFE_DURATION)
-        self._attr_name = "Manual Safe Duration"
-        self._attr_icon = "mdi:timer-outline"
 
     @property
     def native_value(self) -> float:

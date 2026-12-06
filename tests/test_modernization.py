@@ -186,3 +186,31 @@ def test_nothing_reads_hass_data_of_the_domain():
     for path in COMPONENT.glob("*.py"):
         text = path.read_text(encoding="utf-8")
         assert "hass.data[DOMAIN]" not in text and "hass.data.get(DOMAIN" not in text, path.name
+
+
+# ---- names and icons from the translations ---------------------------------------------------------------------
+def test_the_entities_take_their_names_from_the_translations(make):
+    _, coordinator, _ = make(GROUPS, {"sensor.x": "1"})
+    names = [entity.name for entity in all_entities(coordinator, loaded_entry(coordinator))]
+    assert names == [
+        "Observatory Safety",
+        "Group Rain",
+        "Reason",
+        "Force Unsafe (Maintenance)",
+        "Manual Safe (Override)",
+        "Skip Settle Time",
+        "Manual Safe Duration",
+    ]
+
+
+def test_no_entity_sets_its_name_or_icon_in_the_code():
+    for path in COMPONENT.glob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        assert "_attr_name" not in text and "_attr_icon" not in text, path.name
+
+
+def test_every_icon_belongs_to_a_translated_entity():
+    icons = json.loads((COMPONENT / "icons.json").read_text(encoding="utf-8"))["entity"]
+    entities = json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))["entity"]
+    for platform, keys in icons.items():
+        assert set(keys) <= set(entities[platform]), platform

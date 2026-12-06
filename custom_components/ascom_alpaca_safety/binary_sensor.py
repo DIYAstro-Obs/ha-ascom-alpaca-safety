@@ -76,13 +76,13 @@ class SafetyMasterSensor(SafetyEntity, BinarySensorEntity):
     """Master safety binary sensor. ON = UNSAFE."""
 
     _attr_device_class = BinarySensorDeviceClass.SAFETY
+    _attr_translation_key = "observatory_safety"
 
     def __init__(
         self, coordinator: SafetyCoordinator, entry: SafetyConfigEntry
     ) -> None:
         """Initialize the master sensor."""
         super().__init__(coordinator, entry, UNIQUE_ID_MASTER)
-        self._attr_name = "Observatory Safety"
 
     @property
     def is_on(self) -> bool:
@@ -109,6 +109,7 @@ class SafetyGroupSensor(SafetyEntity, BinarySensorEntity):
     """Per-group safety binary sensor. ON = UNSAFE."""
 
     _attr_device_class = BinarySensorDeviceClass.SAFETY
+    _attr_translation_key = "group"
 
     def __init__(
         self,
@@ -121,7 +122,7 @@ class SafetyGroupSensor(SafetyEntity, BinarySensorEntity):
         super().__init__(coordinator, entry, f"{UNIQUE_ID_GROUP_PREFIX}{group_id}")
         self._group_id = group_id
         self._group_name = group_name
-        self._attr_name = f"Group {group_name}"
+        self._attr_translation_placeholders = {"group_name": group_name}
 
     @property
     def _group_state(self):

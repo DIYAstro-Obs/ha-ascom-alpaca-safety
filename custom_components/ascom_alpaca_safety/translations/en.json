@@ -130,5 +130,38 @@
         "skip_settle_blocked": {
             "message": "Skip Settle Time has no effect while Force Unsafe (Maintenance) is on. Switch Force Unsafe off first."
         }
+    },
+    "entity": {
+        "binary_sensor": {
+            "observatory_safety": {
+                "name": "Observatory Safety"
+            },
+            "group": {
+                "name": "Group {group_name}"
+            }
+        },
+        "button": {
+            "skip_settle_time": {
+                "name": "Skip Settle Time"
+            }
+        },
+        "number": {
+            "manual_safe_duration": {
+                "name": "Manual Safe Duration"
+            }
+        },
+        "sensor": {
+            "reason": {
+                "name": "Reason"
+            }
+        },
+        "switch": {
+            "force_unsafe": {
+                "name": "Force Unsafe (Maintenance)"
+            },
+            "manual_safe": {
+                "name": "Manual Safe (Override)"
+            }
+        }
     }
 }

@@ -347,7 +347,7 @@ def test_the_duration_number(make):
 def test_the_duration_has_a_short_name(make):
     """The name is part of the entity id: a hint like "(0 = until switched off)" made it very long."""
     _, coordinator, _ = make(GROUPS, {"sensor.x": "9"})
-    assert number.ManualSafeDurationNumber(coordinator, ENTRY)._attr_name == "Manual Safe Duration"
+    assert number.ManualSafeDurationNumber(coordinator, ENTRY).name == "Manual Safe Duration"
 
 
 def test_the_entities_have_their_own_unique_ids(make):
@@ -364,7 +364,7 @@ def test_the_entities_have_their_own_unique_ids(make):
 def test_the_settle_button_has_a_name_that_says_what_it_does(make):
     """"Force Safe" sounded like a mode and was mixed up with the Manual Safe override."""
     _, coordinator, _ = make(GROUPS, {"sensor.x": "9"})
-    assert button.ForceSafeButton(coordinator, ENTRY)._attr_name == "Skip Settle Time"
+    assert button.ForceSafeButton(coordinator, ENTRY).name == "Skip Settle Time"
 
 
 def test_the_integration_sets_up_the_number_platform():

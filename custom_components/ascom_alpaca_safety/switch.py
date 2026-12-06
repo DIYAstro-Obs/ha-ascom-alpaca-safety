@@ -41,14 +41,13 @@ class ForceUnsafeSwitch(SafetyEntity, SwitchEntity):
     """Switch to force the monitor into permanent UNSAFE (Maintenance Mode)."""
 
     _attr_entity_category = EntityCategory.CONFIG
+    _attr_translation_key = "force_unsafe"
 
     def __init__(
         self, coordinator: SafetyCoordinator, entry: SafetyConfigEntry
     ) -> None:
         """Initialize the force unsafe switch."""
         super().__init__(coordinator, entry, UNIQUE_ID_FORCE_UNSAFE)
-        self._attr_name = "Force Unsafe (Maintenance)"
-        self._attr_icon = "mdi:shield-lock"
 
     @property
     def is_on(self) -> bool:
@@ -72,14 +71,13 @@ class ManualSafeSwitch(SafetyEntity, SwitchEntity):
     """
 
     _attr_entity_category = EntityCategory.CONFIG
+    _attr_translation_key = "manual_safe"
 
     def __init__(
         self, coordinator: SafetyCoordinator, entry: SafetyConfigEntry
     ) -> None:
         """Initialize the manual safe switch."""
         super().__init__(coordinator, entry, UNIQUE_ID_MANUAL_SAFE)
-        self._attr_name = "Manual Safe (Override)"
-        self._attr_icon = "mdi:shield-alert-outline"
 
     @property
     def is_on(self) -> bool:
