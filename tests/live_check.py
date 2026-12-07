@@ -352,10 +352,13 @@ def run(ha: Ha) -> int:
     status, _ = alpaca.get(f"/api/v1/safetymonitor/{number}/issafe", headers={"Origin": "http://example.invalid"})
     report.add("alpaca", "a request from a web page (Origin) is refused", status == 403, f"HTTP {status}")
 
+    # After a reload every group is unsafe until its settle time has passed: wait for the longest one
+    settle = max((int(g.get("settle_time", 0)) for g in safety_diag.get("options", {}).get("groups", [])), default=0)
+
     log_before = ha.log_lines()
     STATE_FILE.write_text(json.dumps({"helper": RAIN, "group": GROUP_NAME}), encoding="utf-8")
     try:
-        rule_path(ha, report, safety, alpaca, number, master, reason, master_safe_at_start)
+        rule_path(ha, report, safety, alpaca, number, master, reason, master_safe_at_start, settle)
         overrides(ha, report, alpaca, number, master, force_unsafe, manual_safe, skip_settle, master_safe_at_start)
         dome(ha, report, alpaca, server_diag, master)
     finally:
@@ -372,7 +375,7 @@ def run(ha: Ha) -> int:
     return report.finish()
 
 
-def rule_path(ha, report, safety, alpaca, number, master, reason, master_safe_at_start):
+def rule_path(ha, report, safety, alpaca, number, master, reason, master_safe_at_start, settle=0):
     def is_safe():
         return alpaca.value("safetymonitor", number, "issafe")
 
@@ -392,6 +395,10 @@ def rule_path(ha, report, safety, alpaca, number, master, reason, master_safe_at
     registered = wait(lambda: alpaca.number_of("SafetyMonitor", "ASCOM Alpaca Safety") is not None, TIMEOUT, 1)
     report.add("rule", "after the reload Safety is registered with the server again", registered is not None)
     report.add("rule", "the group is safe while the rule does not trigger", wait(lambda: ha.value(group) == "off") is not None)
+    if master_safe_at_start:
+        took = wait(lambda: ha.value(master) == "off", settle + TIMEOUT, 1)
+        report.add("rule", "after the reload the other groups settle and the master is safe again", took is not None,
+                   f"{seconds(took)}, longest settle time {settle} s")
 
     started = time.time()
     ha.set_helper(1)
