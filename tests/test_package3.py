@@ -104,6 +104,14 @@ def test_attribute_choices_leave_out_the_attributes_that_only_describe_a_unit_or
     assert rules.attribute_choices(sensor) == []  # nothing else to watch: the dialog skips the step
 
 
+def test_a_helper_offers_only_its_state():
+    """An input_boolean has the attribute "editable" (it can be changed in the UI): no rule makes sense on it, so the
+    dialog skips the step instead of offering it (found on the test HA, 2026-12-07)."""
+    helper = {"editable": True, "friendly_name": "Test rain", "icon": "mdi:weather-pouring"}
+    assert rules.attribute_choices(helper) == []
+    assert rules.attribute_choices({"restored": True, "assumed_state": True, "wind_speed": 3}) == ["wind_speed"]
+
+
 def test_a_stored_unit_attribute_stays_in_the_list():
     """A rule that already watches such an attribute must not lose it when it is edited."""
     assert rules.attribute_choices({"temperature_unit": "°C"}, "temperature_unit") == ["temperature_unit"]

@@ -49,6 +49,10 @@ _UNINTERESTING_ATTRIBUTES = (
     "device_class",
     "state_class",
     "unit_of_measurement",
+    # helpers (input_boolean, ...) say whether they can be edited in the UI, a restored entity says so, a UI hint
+    "editable",
+    "restored",
+    "assumed_state",
 )
 
 # Entities that only know the states "on" and "off"
