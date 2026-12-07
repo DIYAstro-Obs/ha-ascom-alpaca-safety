@@ -125,6 +125,8 @@ actions:
 
 Run the unit tests with `python -m pytest`. Only `pytest` is required; Home Assistant is stubbed (see `tests/ha_stubs.py`).
 
+`tests/live_check.py run` checks the whole safety chain on a test Home Assistant with ASCOM Alpaca Server: a rule makes its group, the master and the Alpaca `IsSafe` unsafe and safe again, Force Unsafe works and Manual Safe is refused while it is on, the dome status matches the cover, and the log has no new errors. It adds a temporary group "Live Check" with a rule on a helper state and removes both at the end (`cleanup` removes what an interrupted run left). It needs `HA_URL` and `HA_TOKEN` (long-lived token of an admin user) in `deployconf.secrets`. It never opens the dome. Run it after a deploy and after every update of the test Home Assistant.
+
 ## Development Deployment
 
 `deploy.ps1` copies the integration to `/config/custom_components/` on your Home Assistant via SCP and restarts Home Assistant Core. Copy `deployconf` to `deployconf.secrets` (ignored by git) and set:
@@ -135,7 +137,7 @@ Run the unit tests with `python -m pytest`. Only `pytest` is required; Home Assi
 | `SSH_USER` | SSH user (default `root`) |
 | `SSH_PW` | Optional SSH password. Stored in plain text, so use it only for test systems. Leave empty to be asked on every deploy. |
 
-`HA_URL` and `HA_TOKEN` may stay in the file, but `deploy.ps1` does not use them.
+`HA_URL` and `HA_TOKEN` are used by `tests/live_check.py` (see Development), not by `deploy.ps1`.
 
 Run `.\deploy.ps1 -DryRun` first: it prints the target (`user@host:port`), the auth mode and the planned steps without connecting.
 <!-- ha-marketplace:exclude-end -->

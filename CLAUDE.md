@@ -25,6 +25,8 @@
 py -3.14 -m pytest           # unit tests (stubs, no HA needed)
 .\deploy.ps1 -DryRun         # show the deploy, change nothing
 .\deploy.ps1                 # deploy to the test HA and restart it (only when asked)
+py -3.14 tests/live_check.py run      # safety chain on the test HA (changes it for a while; only when asked)
+py -3.14 tests/live_check.py cleanup  # removes what an interrupted live check left behind
 ```
 
 ## Interface to ASCOM Alpaca Server
